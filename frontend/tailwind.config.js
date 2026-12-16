@@ -4,13 +4,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: "#0b1020",
-        panel: "#121a2f",
-        panel2: "#18223d",
-        accent: "#5b8cff",
-        good: "#22c55e",
-        warn: "#f59e0b",
-        bad: "#ef4444",
+        bg: "#0b0d0f",
+        panel: "#15191d",
+        panel2: "#1b2025",
+        accent: "#d69a42",
+        good: "#69a985",
+        warn: "#d6a04d",
+        bad: "#c96c68",
       },
     },
   },

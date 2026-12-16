@@ -2,13 +2,14 @@
   return <div className="space-y-6 max-w-6xl">
     <div className="card p-8 bg-gradient-to-br from-panel to-panel2 border-accent/20">
       <div className="text-sm text-accent font-medium mb-2">Project Overview</div>
-      <h1 className="text-4xl font-bold mb-3">ChaosBrain AI</h1>
-      <p className="text-slate-300 max-w-3xl">Graph-Driven Continuous Resilience Simulator and Auto-Remediation Patch Generator. A professional platform to test website reliability, simulate controlled failures, analyze failure propagation, calculate resilience scores, and suggest remediation.</p>
+      <h1 className="text-3xl font-semibold tracking-tight mb-1">ChaosBrain</h1>
+      <p className="text-sm text-accent mb-3">Graph-Driven Continuous Resilience Platform</p>
+      <p className="text-slate-300 max-w-3xl">A platform to test website reliability, simulate controlled failures on dependency models, analyze failure propagation, calculate resilience scores, and review remediation guidance.</p>
     </div>
 
     <div className="grid md:grid-cols-2 gap-4">
-      <section className="card p-5"><h2 className="text-xl font-semibold mb-2">Project Introduction</h2><p className="text-slate-300 text-sm">ChaosBrain AI helps developers and mentors evaluate how websites and software systems behave under failures. It combines safe website checks, graph-based dependency modeling, chaos simulation, resilience scoring, and AI-assisted/rule-based remediation guidance.</p></section>
-      <section className="card p-5"><h2 className="text-xl font-semibold mb-2">Problem Statement</h2><p className="text-slate-300 text-sm">Modern websites fail due to server outages, API errors, network latency, database faults, backend dependency failures, and misconfigurations. These failures often propagate across components, causing downtime. ChaosBrain AI makes these risks visible and measurable before real incidents occur.</p></section>
+      <section className="card p-5"><h2 className="text-xl font-semibold mb-2">Project Introduction</h2><p className="text-slate-300 text-sm">ChaosBrain helps developers and reliability teams evaluate how websites and software systems behave under failures. It combines safe website checks, graph-based dependency modeling, chaos simulation, resilience scoring, and rule-based or AI-assisted remediation guidance.</p></section>
+      <section className="card p-5"><h2 className="text-xl font-semibold mb-2">Problem Statement</h2><p className="text-slate-300 text-sm">Modern websites fail due to server outages, API errors, network latency, database faults, backend dependency failures, and misconfigurations. These failures can propagate across components. ChaosBrain makes these risks visible and measurable using safe checks and controlled simulations.</p></section>
     </div>
 
     <section className="card p-5"><h2 className="text-xl font-semibold mb-3">Project Objectives</h2>

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { healthApi, monitoringApi } from "../api/actions";
 import { API_BASE_URL } from "../api/client";
+import { useToast } from "../components/common/useToast";
 
 export default function SettingsPage() {
   const [s,setS]=useState<any>({interval_sec:30,enabled:true});
@@ -8,12 +9,13 @@ export default function SettingsPage() {
   const [settingsErr,setSettingsErr]=useState("");
   const [health,setHealth]=useState<{status:string; app:string}|null>(null);
   const [healthErr,setHealthErr]=useState("");
-  useEffect(()=>{ monitoringApi.settings().then(setS).catch((e:any)=>setSettingsErr(e?.message||"Unable to load monitoring settings.")); },[]);
-  const save=async()=>{ try{ await monitoringApi.updateSettings(s); setSettingsErr(""); setMsg("Saved"); setTimeout(()=>setMsg(""),1500); }catch(e:any){ setSettingsErr(e?.response?.data?.detail||e?.message||"Failed to save settings."); } };
+  const {notify}=useToast();
+  useEffect(()=>{ monitoringApi.settings().then(setS).catch((e:any)=>{const message=e?.message||"Unable to load monitoring settings.";setSettingsErr(message);notify({kind:"error",title:"Could not load settings",description:message});}); },[notify]);
+  const save=async()=>{ try{ await monitoringApi.updateSettings(s); setSettingsErr(""); setMsg("Saved"); setTimeout(()=>setMsg(""),1500);notify({kind:"success",title:"Settings updated"}); }catch(e:any){ const message=e?.response?.data?.detail||e?.message||"Failed to save settings.";setSettingsErr(message);notify({kind:"error",title:"Could not save settings",description:message}); } };
   const checkHealth=async()=>{
     setHealth(null); setHealthErr("");
-    try { setHealth(await healthApi.check()); }
-    catch(e:any){ setHealthErr(e?.response?.data?.detail||e?.message||"Backend not reachable."); }
+    try { const result=await healthApi.check();setHealth(result);notify({kind:"success",title:"Backend connection confirmed",description:`${result.app} · ${result.status}`}); }
+    catch(e:any){ const message=e?.response?.data?.detail||e?.message||"Backend not reachable.";setHealthErr(message);notify({kind:"error",title:"Backend is unavailable",description:message}); }
   };
   return <div className="space-y-4 max-w-3xl"><h1 className="text-3xl font-semibold">Settings</h1>
     <div className="card p-4 space-y-3"><div className="font-medium">Continuous Monitoring (Simulated)</div>

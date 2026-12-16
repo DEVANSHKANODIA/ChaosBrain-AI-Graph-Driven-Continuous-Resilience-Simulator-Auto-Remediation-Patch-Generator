@@ -1,35 +1,53 @@
-﻿import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+﻿import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Layout from "./components/layout/Layout";
-import Overview from "./pages/Overview";
-import InfrastructurePage from "./pages/Infrastructure";
-import ChaosExperiments from "./pages/ChaosExperiments";
-import ResilienceAnalysis from "./pages/ResilienceAnalysis";
-import RemediationPage from "./pages/Remediation";
-import HistoryPage from "./pages/History";
-import SettingsPage from "./pages/Settings";
-import TestingLab from "./pages/TestingLab";
-import About from "./pages/About";
 import Chatbot from "./components/common/Chatbot";
+import { ToastProvider } from "./components/common/ToastProvider";
+import { useToast } from "./components/common/useToast";
 import { graphApi } from "./api/graph";
 import { discoveryApi, historyApi } from "./api/actions";
 import type { Infrastructure, SimulationResult, WebsiteTestResult } from "./types";
 
-export default function App() {
+const Overview = lazy(() => import("./pages/Overview"));
+const InfrastructurePage = lazy(() => import("./pages/Infrastructure"));
+const ChaosExperiments = lazy(() => import("./pages/ChaosExperiments"));
+const ResilienceAnalysis = lazy(() => import("./pages/ResilienceAnalysis"));
+const RemediationPage = lazy(() => import("./pages/Remediation"));
+const HistoryPage = lazy(() => import("./pages/History"));
+const SettingsPage = lazy(() => import("./pages/Settings"));
+const TestingLab = lazy(() => import("./pages/TestingLab"));
+const About = lazy(() => import("./pages/About"));
+const Welcome = lazy(() => import("./pages/Welcome"));
+
+function Application() {
   const [infra, setInfra] = useState<Infrastructure|null>(null);
   const [sim, setSim] = useState<SimulationResult|null>(null);
   const [websiteTest, setWebsiteTest] = useState<WebsiteTestResult|null>(null);
   const [selectedUrl, setSelectedUrl] = useState("");
   const [discovery, setDiscovery] = useState<any|null>(null);
   const [err, setErr] = useState("");
+  const [infraErr, setInfraErr] = useState("");
+  const infraLoading = !infra && !infraErr;
+  const location = useLocation();
+  const isWelcome = location.pathname === "/" || location.pathname === "/welcome";
+  const {notify}=useToast();
 
-  useEffect(()=>{ (async()=>{
+  const loadInfrastructure = useCallback(async () => {
     try {
       const list = await graphApi.list();
+      setInfraErr("");
       if (list.length) setInfra(list[0]);
       else { const created = await graphApi.create({name:"Default",description:"",nodes:[],edges:[]}); setInfra(created); }
-    } catch(e:any){ setErr(e?.message||"Failed to load backend. Ensure backend is running on :8000."); }
-  })(); },[]);
+    } catch(e:unknown) {
+      const message=e instanceof Error ? e.message : "Failed to load infrastructure. Ensure the backend is running.";
+      setInfraErr(message);
+      notify({kind:"error",title:"Infrastructure could not be loaded",description:message});
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    if (!isWelcome) void loadInfrastructure();
+  }, [isWelcome, loadInfrastructure]);
 
   const loadRun = async (id:number) => {
     const r = await historyApi.run(id);
@@ -42,7 +60,8 @@ export default function App() {
     setSelectedUrl(r.url);
     if (r.discovered_infrastructure) setDiscovery(r.discovered_infrastructure);
     else {
-      try { setDiscovery(await discoveryApi.infrastructure(r.url)); } catch {}
+      try { setDiscovery(await discoveryApi.infrastructure(r.url)); }
+      catch(e:unknown) { setErr(e instanceof Error ? e.message : "Infrastructure discovery failed."); }
     }
   };
 
@@ -50,22 +69,35 @@ export default function App() {
     setSelectedUrl(url);
     try { setDiscovery(await discoveryApi.infrastructure(url)); } catch (e:any) { setErr(e?.response?.data?.detail || e?.message || "Discovery failed"); }
   };
+  const retryInfrastructure = () => {
+    setInfraErr("");
+    void loadInfrastructure();
+  };
 
-  return <BrowserRouter>
-    <Layout>
-      {err && <div className="mb-4 bg-red-500/10 border border-red-500/30 text-red-300 p-3 rounded">{err}</div>}
-      <Routes>
-        <Route path="/" element={<Overview infra={infra} sim={sim} websiteTest={websiteTest} />} />
-        <Route path="/testing-lab" element={<TestingLab onResult={onWebsiteResult} latest={websiteTest} discovery={discovery} onDiscover={refreshDiscovery} selectedUrl={selectedUrl} />} />
-        <Route path="/infrastructure" element={<InfrastructurePage infra={infra} setInfra={setInfra} sim={sim} websiteTest={websiteTest} discovery={discovery} selectedUrl={selectedUrl} onDiscover={refreshDiscovery} />} />
-        <Route path="/chaos" element={<ChaosExperiments infra={infra} onSim={setSim} selectedUrl={selectedUrl} websiteTest={websiteTest} discovery={discovery} />} />
-        <Route path="/resilience" element={<ResilienceAnalysis sim={sim} websiteTest={websiteTest} />} />
-        <Route path="/remediation" element={<RemediationPage sim={sim} websiteTest={websiteTest} selectedUrl={selectedUrl} />} />
-        <Route path="/history" element={<HistoryPage onSelectRun={loadRun} onSelectWebsiteTest={onWebsiteResult} />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/settings" element={<SettingsPage />} />
-      </Routes>
+  if (isWelcome) {
+    return <Suspense fallback={<div className="welcome-loading">Loading ChaosBrain introduction…</div>}><Welcome /></Suspense>;
+  }
+
+  return <Layout>
+      {infraErr && <div className="mb-4 flex items-center justify-between gap-3 bg-red-500/10 border border-red-500/30 text-red-300 p-3 rounded" role="alert"><span>Infrastructure unavailable: {infraErr}</span><button type="button" className="btn-secondary" onClick={retryInfrastructure} disabled={infraLoading}>{infraLoading?"Retrying…":"Retry"}</button></div>}
+      {err && <div className="mb-4 bg-red-500/10 border border-red-500/30 text-red-300 p-3 rounded" role="alert">{err}</div>}
+      <Suspense fallback={<div className="card p-5 text-sm text-slate-400">Loading ChaosBrain workspace…</div>}>
+        <Routes>
+          <Route path="/dashboard" element={<Overview infra={infra} sim={sim} websiteTest={websiteTest} />} />
+          <Route path="/testing-lab" element={<TestingLab onResult={onWebsiteResult} latest={websiteTest} discovery={discovery} onDiscover={refreshDiscovery} selectedUrl={selectedUrl} />} />
+          <Route path="/infrastructure" element={<InfrastructurePage infra={infra} setInfra={setInfra} sim={sim} websiteTest={websiteTest} discovery={discovery} selectedUrl={selectedUrl} onDiscover={refreshDiscovery} graphLoading={infraLoading} />} />
+          <Route path="/chaos" element={<ChaosExperiments infra={infra} onSim={setSim} selectedUrl={selectedUrl} websiteTest={websiteTest} discovery={discovery} />} />
+          <Route path="/resilience" element={<ResilienceAnalysis sim={sim} websiteTest={websiteTest} />} />
+          <Route path="/remediation" element={<RemediationPage sim={sim} websiteTest={websiteTest} selectedUrl={selectedUrl} />} />
+          <Route path="/history" element={<HistoryPage onSelectRun={loadRun} onSelectWebsiteTest={onWebsiteResult} />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
+      </Suspense>
       <Chatbot context={websiteTest} />
-    </Layout>
-  </BrowserRouter>;
+    </Layout>;
+}
+
+export default function App() {
+  return <BrowserRouter><ToastProvider><Application /></ToastProvider></BrowserRouter>;
 }

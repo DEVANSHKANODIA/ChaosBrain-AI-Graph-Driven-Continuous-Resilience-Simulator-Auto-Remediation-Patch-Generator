@@ -3,7 +3,7 @@
 export default function ResilienceAnalysis({sim, websiteTest}:{sim:SimulationResult|null; websiteTest:WebsiteTestResult|null}) {
   const web = websiteTest;
   return <div className="space-y-6">
-    <h1 className="text-3xl font-semibold">Resilience Analysis</h1>
+    <div><h1 className="text-2xl font-semibold tracking-tight">ChaosBrain Resilience Observatory</h1><p className="text-sm text-slate-400 mt-1">Understand measured system resilience and observed risk factors.</p></div>
     {web && <div className="card p-5 space-y-4">
       <div className="flex items-center justify-between"><div><div className="text-sm text-slate-400">Latest Website Test</div><div className="text-xl font-semibold">{web.url}</div></div><div className="text-right"><div className="text-3xl font-bold">{web.overall_score}</div><div className="text-accent">{web.classification}</div></div></div>
       <div className="grid md:grid-cols-3 gap-3">{Object.entries(web.factors).map(([k,v]:any)=><div key={k} className="bg-panel2 p-3 rounded border border-slate-800"><div className="text-slate-400 text-xs capitalize">{k.replaceAll("_"," ")}</div><div className="text-xl font-semibold">{v.score}<span className="text-xs text-slate-500">/100</span></div><div className="text-xs text-slate-500">weight {Math.round(v.weight*100)}% · weighted {v.weighted_score}</div></div>)}</div>

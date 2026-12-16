@@ -3,6 +3,9 @@ import axios from "axios";
 import { websiteTestApi } from "../api/actions";
 import { API_TIMEOUT_MS } from "../api/client";
 import type { WebsiteTestResult } from "../types";
+import { Copy, LoaderCircle } from "lucide-react";
+import { useToast } from "../components/common/useToast";
+import { copyText } from "../utils/clipboard";
 import { ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, Radar, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell } from "recharts";
 import InfraGraph from "../components/graph/InfraGraph";
 
@@ -35,6 +38,7 @@ export default function TestingLab({onResult, latest, discovery, onDiscover, sel
   const [loading,setLoading]=useState(false);
   const [err,setErr]=useState("");
   const [res,setRes]=useState<WebsiteTestResult|null>(latest);
+  const {notify}=useToast();
   useEffect(()=>{ if(latest) setRes(latest); },[latest?.id]);
   useEffect(()=>{ if(selectedUrl) setUrl(selectedUrl); },[selectedUrl]);
 
@@ -45,9 +49,20 @@ export default function TestingLab({onResult, latest, discovery, onDiscover, sel
     try {
       const r = await websiteTestApi.run({url: target, mode, include_api_endpoint: apiEndpoint.trim() || undefined});
       if (!r || typeof r.overall_score !== "number" || !Array.isArray(r.tests)) throw new Error("Invalid response from backend.");
-      setRes(r); onResult(r);
-    } catch(e: unknown) { setErr(getErrorMessage(e)); }
+      setRes(r); await onResult(r);
+      notify({kind:"success",title:"Website test completed",description:`${r.url} · score ${r.overall_score}/100`});
+    } catch(e: unknown) { const message=getErrorMessage(e);setErr(message);notify({kind:"error",title:"Website test failed",description:message}); }
     finally { setLoading(false); }
+  };
+  const discover = async () => {
+    setErr("");
+    try { await onDiscover(url.trim()); }
+    catch(e:unknown) { const message=getErrorMessage(e);setErr(message);notify({kind:"error",title:"Infrastructure discovery failed",description:message}); }
+  };
+  const copyUrl = async () => {
+    if(!res) return;
+    try { await copyText(res.url); notify({kind:"success",title:"Website URL copied"}); }
+    catch(e:unknown) { notify({kind:"error",title:"Copy failed",description:e instanceof Error?e.message:"Clipboard access failed."}); }
   };
 
   const factorData = res ? Object.entries(res.factors || {}).map(([k,v]:any)=>({factor:k.replaceAll("_"," "), score:Number(v.score)||0, weight:Math.round((v.weight||0)*100)})) : [];
@@ -56,7 +71,7 @@ export default function TestingLab({onResult, latest, discovery, onDiscover, sel
   const infra = discovery?.nodes ? {id:0,name:`Discovered: ${discovery.url}`,description:discovery.summary||"",nodes:discovery.nodes,edges:discovery.edges} : null;
 
   return <div className="space-y-6">
-    <div><h1 className="text-3xl font-semibold">Website Resilience Testing Lab</h1><p className="text-slate-400 mt-1">Safe, real checks with live visualizations and auto infrastructure discovery. No destructive attacks.</p></div>
+    <div><h1 className="text-2xl font-semibold tracking-tight">ChaosBrain Website Testing Lab</h1><p className="text-slate-400 mt-1">Safe, real checks with live visualizations and infrastructure discovery. No destructive attacks.</p></div>
     <div className="card p-5 grid lg:grid-cols-[1fr_320px] gap-4">
       <div className="space-y-3">
         <label className="block"><span className="label">Website URL (test only sites you own or have permission to test)</span><input className="input" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://example.com"/></label>
@@ -64,7 +79,7 @@ export default function TestingLab({onResult, latest, discovery, onDiscover, sel
           <label className="block"><span className="label">Optional API Endpoint</span><input className="input" value={apiEndpoint} onChange={e=>setApiEndpoint(e.target.value)} placeholder="https://example.com/api/health"/></label>
           <label className="block"><span className="label">Mode</span><select className="input" value={mode} onChange={e=>setMode(e.target.value)}><option value="safe_external">Safe External Checks</option><option value="simulated">Simulated/Local Assessment</option></select></label>
         </div>
-        <div className="flex gap-3 items-center"><button className="btn" onClick={run} disabled={loading}>{loading?"Running Resilience Test...":"Start Resilience Test"}</button><button className="btn-secondary" onClick={()=>onDiscover(url.trim())} disabled={loading||!url.trim()}>Discover Infrastructure</button><span className="text-xs text-slate-500">Timeout: {Math.round(API_TIMEOUT_MS/1000)}s</span></div>
+        <div className="flex gap-3 items-center flex-wrap"><button className="btn flex items-center gap-2" onClick={run} disabled={loading}>{loading?<><LoaderCircle className="animate-spin" size={14}/>Running checks…</>:"Start Resilience Test"}</button><button className="btn-secondary" onClick={discover} disabled={loading||!url.trim()}>Discover Infrastructure</button><span className="text-xs text-slate-500">Timeout: {Math.round(API_TIMEOUT_MS/1000)}s</span></div>
         {err && <div className="text-red-300 text-sm bg-red-500/10 border border-red-500/30 p-3 rounded">{err}</div>}
       </div>
       <div className="bg-panel2 rounded-xl p-4 text-sm text-slate-300 border border-slate-800"><div className="font-medium text-white mb-2">Live workflow</div><ul className="list-disc ml-5 space-y-1 text-slate-400"><li>Validate URL</li><li>Run safe resilience checks</li><li>Auto-discover infrastructure</li><li>Update charts/graph</li><li>Feed remediation & simulation</li></ul></div>
@@ -76,7 +91,7 @@ export default function TestingLab({onResult, latest, discovery, onDiscover, sel
     {loading && <div className="card p-6 text-slate-300">Running real checks and updating visualizations...</div>}
     {res && <>
       <div className="grid lg:grid-cols-[260px_1fr_1fr] gap-4">
-        <div className="card p-5 flex flex-col items-center justify-center"><ScoreRing score={res.overall_score}/><div className="mt-3 font-medium text-accent">{res.classification}</div><div className="text-xs text-slate-500 mt-1 text-center break-all">{res.url}</div></div>
+        <div className="card p-5 flex flex-col items-center justify-center"><ScoreRing score={res.overall_score}/><div className="mt-3 font-medium text-accent">{res.classification}</div><div className="mt-1 flex items-center gap-1"><div className="text-xs text-slate-500 text-center break-all">{res.url}</div><button type="button" className="icon-button" aria-label="Copy website URL" title="Copy website URL" onClick={()=>void copyUrl()}><Copy size={13}/></button></div></div>
         <div className="card p-4 h-72"><div className="font-medium mb-2">Factor Scores</div><ResponsiveContainer width="100%" height="90%"><BarChart data={factorData}><CartesianGrid strokeDasharray="3 3" stroke="#334155"/><XAxis dataKey="factor" stroke="#94a3b8" tick={{fontSize:10}} interval={0} angle={-15} height={50}/><YAxis domain={[0,100]} stroke="#94a3b8"/><Tooltip/><Bar dataKey="score" fill="#5b8cff"/></BarChart></ResponsiveContainer></div>
         <div className="card p-4 h-72"><div className="font-medium mb-2">Pass/Fail Distribution</div><ResponsiveContainer width="100%" height="90%"><PieChart><Pie data={statusData} dataKey="value" nameKey="name" outerRadius={90} label>{statusData.map((_,i)=><Cell key={i} fill={COLORS[i%COLORS.length]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></div>
       </div>

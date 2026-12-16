@@ -7,7 +7,7 @@ export default function Chatbot({context}:{context:WebsiteTestResult|null}) {
   const [open,setOpen]=useState(false);
   const [input,setInput]=useState("");
   const [loading,setLoading]=useState(false);
-  const [msgs,setMsgs]=useState<ChatMessage[]>([{role:"assistant",content:"Hi, I'm ChaosBrain AI Assistant. Ask me about the project, resilience scores, failures, or recommendations."}]);
+  const [msgs,setMsgs]=useState<ChatMessage[]>([{role:"assistant",content:"Hi, I'm the ChaosBrain Assistant. Ask me about the project, resilience scores, failures, or recommendations."}]);
   useEffect(()=>{ if(context) setMsgs(m=>[...m.slice(0,1), {role:"assistant",content:`I have context for ${context.url} (score ${context.overall_score}/100). Ask why it got this score or how to improve it.`}]); },[context?.id]);
   const send = async () => {
     const text=input.trim(); if(!text) return;
@@ -19,7 +19,7 @@ export default function Chatbot({context}:{context:WebsiteTestResult|null}) {
   return <>
     <button onClick={()=>setOpen(!open)} className="fixed bottom-5 right-5 z-50 btn rounded-full shadow-lg flex items-center gap-2"><MessageSquare size={16}/>{open?"Close":"AI Assistant"}</button>
     {open && <div className="fixed bottom-20 right-5 z-50 w-[380px] max-w-[calc(100vw-2rem)] card shadow-2xl border-slate-700 overflow-hidden">
-      <div className="p-3 border-b border-slate-800 flex justify-between items-center bg-panel2"><div><div className="font-medium">ChaosBrain AI Assistant</div><div className="text-[11px] text-slate-400">Rule-based fallback when AI key unavailable</div></div><button onClick={()=>setOpen(false)} className="text-slate-400 hover:text-white"><X size={16}/></button></div>
+      <div className="p-3 border-b border-slate-800 flex justify-between items-center bg-panel2"><div><div className="font-medium">ChaosBrain Assistant</div><div className="text-[11px] text-slate-400">Rule-based fallback when AI key unavailable</div></div><button aria-label="Close assistant" onClick={()=>setOpen(false)} className="text-slate-400 hover:text-white"><X size={16}/></button></div>
       <div className="h-80 overflow-auto p-3 space-y-2">
         {msgs.map((m,i)=><div key={i} className={`text-sm p-2 rounded-lg ${m.role==="user"?"bg-accent/20 ml-8":"bg-slate-800/80 mr-4"}`}><div>{m.content}</div>{m.source && <div className="text-[10px] text-slate-500 mt-1">{m.source}</div>}</div>)}
         {loading && <div className="text-sm text-slate-400">Thinking...</div>}
