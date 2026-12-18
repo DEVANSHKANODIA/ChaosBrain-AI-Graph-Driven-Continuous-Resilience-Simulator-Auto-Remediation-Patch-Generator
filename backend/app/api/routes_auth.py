@@ -1,4 +1,5 @@
 import json
+import logging
 import secrets
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
@@ -28,6 +29,7 @@ from app.services.email_service import send_email
 from app.api.auth_dependencies import get_current_user, get_current_user_optional, hash_secret
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
+logger = logging.getLogger(__name__)
 ph = PasswordHasher()
 _failed_logins: dict[str, list[datetime]] = {}
 
@@ -399,6 +401,29 @@ def google_callback(
             audience=settings.google_client_id,
         )
     except Exception as exc:
+        if isinstance(exc, httpx.HTTPStatusError):
+            provider_error = None
+            try:
+                error_payload = exc.response.json()
+                if isinstance(error_payload, dict):
+                    provider_error = error_payload.get("error")
+            except ValueError:
+                pass
+            logger.warning(
+                "Google token exchange failed: HTTP %s, provider error=%s",
+                exc.response.status_code,
+                str(provider_error)[:80] if provider_error else "unknown",
+            )
+        else:
+            error_message = str(exc)
+            for value in (settings.google_client_secret, settings.google_client_id, code):
+                if value:
+                    error_message = error_message.replace(value, "[redacted]")
+            logger.warning(
+                "Google OAuth callback failed (%s): %s",
+                type(exc).__name__,
+                error_message[:300],
+            )
         raise HTTPException(status_code=401, detail="Google authentication failed") from exc
 
     nonce = claims.get("nonce")
