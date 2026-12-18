@@ -1,11 +1,23 @@
 from fastapi.testclient import TestClient
+from fastapi import Response
 
+from app.api.routes_auth import _set_auth_cookies
 from app.main import app
 from app.db.session import SessionLocal
 from app.models.auth import User
 
 
 client = TestClient(app)
+
+
+def test_auth_cookie_expiry_uses_utc_datetime():
+    response = Response()
+
+    _set_auth_cookies(response, "session-token", "csrf-token")
+
+    cookie = response.headers["set-cookie"]
+    assert "chaosbrain_session=session-token" in cookie
+    assert "expires=" in cookie.lower()
 
 
 def test_register_validation_and_duplicate():

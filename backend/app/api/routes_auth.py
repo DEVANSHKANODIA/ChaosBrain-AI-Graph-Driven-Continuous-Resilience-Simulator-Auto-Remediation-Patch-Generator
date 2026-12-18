@@ -1,7 +1,7 @@
 import json
 import logging
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 import httpx
@@ -104,7 +104,7 @@ def _set_auth_cookies(response: Response, session_token: str, csrf_token: str) -
         "samesite": settings.cookie_samesite,
         "path": "/",
     }
-    response.set_cookie("chaosbrain_session", session_token, max_age=int(expires.total_seconds()), expires=datetime.utcnow() + expires, **cookie_kwargs)
+    response.set_cookie("chaosbrain_session", session_token, max_age=int(expires.total_seconds()), expires=datetime.now(timezone.utc) + expires, **cookie_kwargs)
     response.set_cookie("chaosbrain_csrf", csrf_token, httponly=False, secure=settings.cookie_secure, samesite=settings.cookie_samesite, path="/")
 
 
