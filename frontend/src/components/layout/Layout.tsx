@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import CommandPalette from "./CommandPalette";
+import { useAuth } from "../../auth/AuthContext";
 
 const items = [
   { to: "/dashboard", label: "Command Center", icon: Activity },
@@ -40,6 +41,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, status, logout } = useAuth();
+  const [accountOpen, setAccountOpen] = useState(false);
   const goSequence = useRef(false);
   const goSequenceTimer = useRef<number | null>(null);
   const currentPage = items.find((item) =>
@@ -194,6 +197,26 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <button type="button" className="icon-button shortcuts-trigger" aria-label="Show keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => setShortcutsOpen(true)}>
             <Keyboard size={16} />
           </button>
+          {status === "authenticated" && user ? (
+            <div className="account-menu">
+              <button type="button" className="account-menu-trigger" aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)}>
+                <span className="account-mini-avatar">{user.full_name.slice(0,1).toUpperCase()}</span>
+                <span>{user.full_name}</span>
+              </button>
+              {accountOpen && (
+                <div className="account-dropdown">
+                  <button type="button" onClick={() => { setAccountOpen(false); navigate("/account"); }}>Account profile</button>
+                  <button type="button" onClick={() => { setAccountOpen(false); navigate("/settings"); }}>Account settings</button>
+                  <button type="button" onClick={async () => { setAccountOpen(false); await logout(); navigate("/welcome", { replace: true }); }}>Sign out</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="guest-actions">
+              <button type="button" onClick={() => navigate(`/login?next=${encodeURIComponent(location.pathname)}`)}>Sign in</button>
+              <button type="button" onClick={() => navigate(`/register?next=${encodeURIComponent(location.pathname)}`)}>Create account</button>
+            </div>
+          )}
         </header>
         <main className="page-content">{children}</main>
       </div>

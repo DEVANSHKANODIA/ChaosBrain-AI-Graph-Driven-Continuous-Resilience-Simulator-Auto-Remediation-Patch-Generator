@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Copy, LoaderCircle } from "lucide-react";
 import { remediationApi } from "../api/actions";
 import type { SimulationResult, Remediation, WebsiteTestResult } from "../types";

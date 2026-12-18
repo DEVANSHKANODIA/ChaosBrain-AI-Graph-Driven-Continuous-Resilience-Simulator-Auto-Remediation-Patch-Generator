@@ -315,6 +315,17 @@ button { cursor: pointer; }
   .onboarding-panel { flex-direction: column; }
 }
 
+.account-menu,.guest-actions { position:relative; display:flex; align-items:center; gap:6px; }
+.account-menu-trigger,.guest-actions button { min-height:34px; border:1px solid #343b42; border-radius:5px; background:#15191d; color:#cdd2d5; font-size:11px; }
+.account-menu-trigger { display:flex; align-items:center; gap:7px; padding:4px 8px 4px 4px; }
+.account-mini-avatar { width:26px; height:26px; display:grid; place-items:center; border:1px solid #b78343; border-radius:50%; background:#201b14; color:#e6c18a; }
+.account-dropdown { position:absolute; right:0; top:42px; z-index:80; width:180px; display:grid; padding:6px; border:1px solid #343b42; border-radius:6px; background:#15191d; box-shadow:0 16px 40px rgba(0,0,0,.45); }
+.account-dropdown button { border:0; background:transparent; color:#cdd2d5; text-align:left; padding:9px 10px; border-radius:4px; font-size:12px; }
+.account-dropdown button:hover { background:rgba(214,154,66,.08); color:#e6c18a; }
+.guest-actions button { padding:0 9px; }
+.guest-actions button:last-child { border-color:#9f6f32; color:#e6c18a; }
+@media (max-width:760px){ .topbar-note,.guest-actions button:last-child{display:none}.account-menu-trigger>span:last-child{display:none}.account-menu-trigger{padding-right:4px}.account-dropdown{right:-4px}}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

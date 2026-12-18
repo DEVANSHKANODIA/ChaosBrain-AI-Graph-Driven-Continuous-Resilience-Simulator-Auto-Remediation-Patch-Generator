@@ -12,6 +12,7 @@ import {
   Wrench,
 } from "lucide-react";
 import "./Welcome.css";
+import { useAuth } from "../auth/AuthContext";
 
 type IntroPhase = "initial" | "entering" | "centered" | "splitting" | "revealing" | "complete";
 
@@ -57,6 +58,7 @@ const workflow = [
 ];
 
 export default function Welcome() {
+  const { user, status } = useAuth();
   const [phase, setPhase] = useState<IntroPhase>(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "complete" : "initial",
   );
@@ -139,6 +141,13 @@ export default function Welcome() {
           <Link to="/dashboard" className="welcome-mini-brand" aria-label="Open ChaosBrain dashboard">
             <img className="welcome-mini-logo" src="/CBA.png" alt="" /> CHAOSBRAIN
           </Link>
+          <div className="welcome-auth-actions">
+            {status === "authenticated" && user ? (
+              <Link to="/account">{user.full_name}</Link>
+            ) : (
+              <><Link to="/login">Sign in</Link><Link to="/register">Create account</Link></>
+            )}
+          </div>
         </div>
       </section>
 

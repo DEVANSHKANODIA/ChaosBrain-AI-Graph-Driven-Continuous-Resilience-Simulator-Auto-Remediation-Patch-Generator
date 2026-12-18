@@ -1,4 +1,4 @@
-﻿from app.db.session import Base, engine, SessionLocal
+from app.db.session import Base, engine, SessionLocal
 from app import models  # noqa: F401 - ensure models registered
 from app.models.infrastructure import Infrastructure, GraphNode, GraphEdge
 import json, os, logging
@@ -29,6 +29,11 @@ def init_db():
                 col = stmt.split("ADD COLUMN ")[1].split(" ")[0]
                 if col not in rr_cols:
                     conn.exec_driver_sql(stmt)
+            infra_cols = [r[1] for r in conn.exec_driver_sql("PRAGMA table_info(infrastructures)").fetchall()]
+            if "owner_user_id" not in infra_cols:
+                conn.exec_driver_sql("ALTER TABLE infrastructures ADD COLUMN owner_user_id INTEGER")
+            if "owner_user_id" not in sr_cols:
+                conn.exec_driver_sql("ALTER TABLE simulation_runs ADD COLUMN owner_user_id INTEGER")
             conn.commit()
     except Exception as e:
         logger.warning("db additive migration skipped: %s", e)

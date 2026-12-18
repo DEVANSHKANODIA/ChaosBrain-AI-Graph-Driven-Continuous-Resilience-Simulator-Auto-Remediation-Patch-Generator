@@ -1,4 +1,4 @@
-﻿import { api, API_TIMEOUT_MS } from "./client";
+import { api, API_TIMEOUT_MS } from "./client";
 import type { ChaosExperiment, SimulationResult, Remediation, WebsiteTestResult } from "../types";
 
 export const healthApi = {

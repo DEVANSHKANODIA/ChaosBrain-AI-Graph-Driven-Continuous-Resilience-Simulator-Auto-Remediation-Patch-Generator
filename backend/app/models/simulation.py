@@ -18,6 +18,7 @@ class SimulationRun(Base):
     name = Column(String, default="")
     error_message = Column(Text, default="")
     created_at = Column(DateTime, default=datetime.utcnow)
+    owner_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
 
 
 class RemediationRecord(Base):

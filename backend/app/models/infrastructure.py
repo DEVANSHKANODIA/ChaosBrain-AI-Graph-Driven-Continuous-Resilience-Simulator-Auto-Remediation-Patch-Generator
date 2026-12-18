@@ -11,6 +11,7 @@ class Infrastructure(Base):
     description = Column(Text, default="")
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    owner_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
 
     nodes = relationship("GraphNode", back_populates="infrastructure", cascade="all, delete-orphan")
     edges = relationship("GraphEdge", back_populates="infrastructure", cascade="all, delete-orphan")

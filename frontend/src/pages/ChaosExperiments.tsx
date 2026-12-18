@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { chaosApi } from "../api/actions";
 import type { Infrastructure, SimulationResult, WebsiteTestResult } from "../types";

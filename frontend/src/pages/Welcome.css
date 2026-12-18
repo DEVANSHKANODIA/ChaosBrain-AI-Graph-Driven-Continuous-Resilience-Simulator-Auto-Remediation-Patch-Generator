@@ -50,6 +50,10 @@
   border-bottom: 1px solid rgba(148,157,162,0.12);
 }
 
+.welcome-auth-actions { margin-left:auto; display:flex; align-items:center; gap:8px; }
+.welcome-auth-actions a { color:#b6bdc1; text-decoration:none; border:1px solid rgba(148,157,162,.22); border-radius:4px; padding:8px 10px; font:600 10px "IBM Plex Mono",Consolas,monospace; letter-spacing:.06em; }
+.welcome-auth-actions a:last-child { color:#e6c18a; border-color:rgba(214,154,66,.34); }
+
 .welcome-mini-brand {
   display: inline-flex;
   align-items: center;

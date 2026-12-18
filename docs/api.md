@@ -1,4 +1,4 @@
-﻿# ChaosBrain AI API
+# ChaosBrain AI API
 
 Base URL: `http://localhost:8000`
 

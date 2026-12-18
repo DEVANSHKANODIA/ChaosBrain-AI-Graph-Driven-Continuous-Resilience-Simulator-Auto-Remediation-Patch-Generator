@@ -1,4 +1,4 @@
-﻿import json, logging, os, time
+import json, logging, os, time
 from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -9,6 +9,9 @@ from app.schemas.chaos import SimulationRequest, SimulationResult, CustomSimulat
 from app.services.chaos_engine import ChaosSimulationEngine
 from app.services.resilience_engine import ResilienceAnalysisEngine
 from app.services.discovery_service import discover_infrastructure
+from app.models.auth import User
+from app.api.auth_dependencies import get_current_user_optional
+from app.api.routes_auth import _require_csrf
 
 logger = logging.getLogger("chaosbrain.chaos")
 router = APIRouter(prefix="/api/chaos", tags=["chaos"])
@@ -27,9 +30,9 @@ def _validate_url(raw: str | None) -> str | None:
     return url
 
 
-def _infra_from_discovery(db: Session, url: str) -> Infrastructure:
+def _infra_from_discovery(db: Session, url: str, owner_user_id: int | None = None) -> Infrastructure:
     g = discover_infrastructure(url)
-    infra = Infrastructure(name=f"Discovered: {url}", description=g.get("summary", ""))
+    infra = Infrastructure(name=f"Discovered: {url}", description=g.get("summary", ""), owner_user_id=owner_user_id)
     db.add(infra); db.commit(); db.refresh(infra)
     for n in g.get("nodes", []):
         db.add(GraphNode(infrastructure_id=infra.id, node_key=n["node_key"], name=n["name"], type=n.get("type", "service"), status=n.get("status", "unknown"), criticality=int(n.get("criticality", 1)), x=float(n.get("x", 0)), y=float(n.get("y", 0)), metadata_json=json.dumps(n.get("metadata", {}))))
@@ -57,7 +60,10 @@ def list_custom(db: Session = Depends(get_db)):
 
 
 @router.post("/custom")
-def create_custom(req: CustomSimulationCreate, db: Session = Depends(get_db)):
+def create_custom(req: CustomSimulationCreate, request: Request, user: User = Depends(get_current_user_optional), db: Session = Depends(get_db)):
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    _require_csrf(request, db, user)
     url = _validate_url(req.url)
     row = CustomSimulation(name=req.name.strip() or "Custom Simulation", description=req.description or "", url=url or "", experiment_type=req.experiment_type, target_node_key=req.target_node_key or "website", severity=req.severity, duration_sec=req.duration_sec, target_endpoint=req.target_endpoint or "", params_json=json.dumps(req.params or {}))
     db.add(row); db.commit(); db.refresh(row)
@@ -65,7 +71,9 @@ def create_custom(req: CustomSimulationCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/simulate")
-def simulate(req: SimulationRequest, request: Request, db: Session = Depends(get_db)):
+def simulate(req: SimulationRequest, request: Request, user: User | None = Depends(get_current_user_optional), db: Session = Depends(get_db)):
+    if user:
+        _require_csrf(request, db, user)
     t0 = time.time()
     url = _validate_url(req.url)
     logger.info("chaos start origin=%s url=%s infra=%s type=%s target=%s", request.headers.get("origin"), url, req.infrastructure_id, req.experiment.experiment_type, req.experiment.target_node_key)
@@ -75,8 +83,10 @@ def simulate(req: SimulationRequest, request: Request, db: Session = Depends(get
             infra = db.query(Infrastructure).filter(Infrastructure.id == req.infrastructure_id).first()
             if not infra:
                 raise HTTPException(status_code=404, detail="Infrastructure not found for simulation.")
+            if infra.owner_user_id is not None and (not user or infra.owner_user_id != user.id):
+                raise HTTPException(status_code=404, detail="Infrastructure not found for simulation.")
         elif url:
-            infra = _infra_from_discovery(db, url)
+            infra = _infra_from_discovery(db, url, user.id if user else None)
         else:
             raise HTTPException(status_code=400, detail="Provide infrastructure_id or website URL for simulation.")
 
@@ -103,7 +113,7 @@ def simulate(req: SimulationRequest, request: Request, db: Session = Depends(get
         run = SimulationRun(
             infrastructure_id=infra.id, experiment_type=req.experiment.experiment_type, target_node_key=req.experiment.target_node_key,
             severity=req.experiment.severity, status="completed", resilience_score=analysis["score"], classification=analysis["classification"],
-            result_json=json.dumps({**sim, "experiment": req.experiment.model_dump()}), url=url or "", name=req.name or "", error_message=""
+            result_json=json.dumps({**sim, "experiment": req.experiment.model_dump()}), url=url or "", name=req.name or "", error_message="", owner_user_id=user.id if user else None
         )
         db.add(run); db.commit(); db.refresh(run)
         logger.info("chaos done run=%s duration_ms=%s", run.id, int((time.time()-t0)*1000))

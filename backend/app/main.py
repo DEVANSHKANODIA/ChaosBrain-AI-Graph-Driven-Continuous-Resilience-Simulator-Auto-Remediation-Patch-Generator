@@ -1,4 +1,4 @@
-﻿import logging, time
+import logging, time
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
@@ -11,6 +11,7 @@ from app.api.routes_monitoring import router as monitoring_router
 from app.api.routes_website_tests import router as website_tests_router
 from app.api.routes_chatbot import router as chatbot_router
 from app.api.routes_discovery import router as discovery_router
+from app.api.routes_auth import router as auth_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("chaosbrain")
@@ -21,8 +22,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With", "X-CSRF-Token"],
     expose_headers=["*"],
     max_age=600,
 )
@@ -50,6 +51,7 @@ app.include_router(monitoring_router)
 app.include_router(website_tests_router)
 app.include_router(chatbot_router)
 app.include_router(discovery_router)
+app.include_router(auth_router)
 
 
 @app.on_event("startup")

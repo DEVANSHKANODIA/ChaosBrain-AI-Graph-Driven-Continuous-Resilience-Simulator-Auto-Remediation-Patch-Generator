@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import Chatbot from "./components/common/Chatbot";
@@ -7,6 +7,9 @@ import { useToast } from "./components/common/useToast";
 import { graphApi } from "./api/graph";
 import { discoveryApi, historyApi } from "./api/actions";
 import type { Infrastructure, SimulationResult, WebsiteTestResult } from "./types";
+import { AuthProvider } from "./auth/AuthContext";
+import { ProtectedRoute } from "./auth/AuthRoute";
+import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from "./auth/AuthPages";
 
 const Overview = lazy(() => import("./pages/Overview"));
 const InfrastructurePage = lazy(() => import("./pages/Infrastructure"));
@@ -31,6 +34,7 @@ function Application() {
   const location = useLocation();
   const isWelcome = location.pathname === "/" || location.pathname === "/welcome";
   const {notify}=useToast();
+  const authPath = ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"].includes(location.pathname);
 
   const loadInfrastructure = useCallback(async () => {
     try {
@@ -46,8 +50,8 @@ function Application() {
   }, [notify]);
 
   useEffect(() => {
-    if (!isWelcome) void loadInfrastructure();
-  }, [isWelcome, loadInfrastructure]);
+    if (!isWelcome && !authPath) void loadInfrastructure();
+  }, [isWelcome, authPath, loadInfrastructure]);
 
   const loadRun = async (id:number) => {
     const r = await historyApi.run(id);
@@ -74,6 +78,20 @@ function Application() {
     void loadInfrastructure();
   };
 
+  if (authPath) {
+    return (
+      <Suspense fallback={<div className="auth-loading">Loading secure access…</div>}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+        </Routes>
+      </Suspense>
+    );
+  }
+
   if (isWelcome) {
     return <Suspense fallback={<div className="welcome-loading">Loading ChaosBrain introduction…</div>}><Welcome /></Suspense>;
   }
@@ -92,6 +110,7 @@ function Application() {
           <Route path="/history" element={<HistoryPage onSelectRun={loadRun} onSelectWebsiteTest={onWebsiteResult} />} />
           <Route path="/about" element={<About />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/account" element={<ProtectedRoute><AccountPage /></ProtectedRoute>} />
         </Routes>
       </Suspense>
       <Chatbot context={websiteTest} />
@@ -99,5 +118,5 @@ function Application() {
 }
 
 export default function App() {
-  return <BrowserRouter><ToastProvider><Application /></ToastProvider></BrowserRouter>;
+  return <BrowserRouter><AuthProvider><ToastProvider><Application /></ToastProvider></AuthProvider></BrowserRouter>;
 }
