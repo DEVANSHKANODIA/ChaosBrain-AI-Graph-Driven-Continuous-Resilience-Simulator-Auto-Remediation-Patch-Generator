@@ -395,7 +395,7 @@ def google_callback(
         )
         token_response.raise_for_status()
         id_token_value = token_response.json()["id_token"]
-        claims = id_token.verify_oidc(
+        claims = id_token.verify_oauth2_token(
             id_token_value,
             google_requests.Request(),
             audience=settings.google_client_id,
